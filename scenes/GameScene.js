@@ -1,9 +1,14 @@
 export default class GameScene extends Phaser.Scene {
 
-    
+    fogo = [];
+   arvores = null;
+    vidas = 3;
+
+
     constructor() {
         super('GameScene');
     }
+
 
 
 
@@ -13,6 +18,9 @@ export default class GameScene extends Phaser.Scene {
  this.load.image('fire' , 'images/fogo.png');
  this.load.image('ground' , 'images/chao.png');
  this.load.spritesheet('robot' , 'images/robo.png' , { frameWidth: 300, frameHeight: 300});
+
+
+
 }
 
 
@@ -25,6 +33,7 @@ this.add.image(640 , 360 ,'ground');
 //criacao do player 
 this.player = this.physics.add.sprite(640, 360, 'robot');
 this.player.setScale(0.3);
+this.player.setSize(200, 200);
 this.player.setCollideWorldBounds(true);
 
 //movimentacao do player
@@ -66,6 +75,77 @@ this.cursors = this.input.keyboard.addKeys({
     right: Phaser.Input.Keyboard.KeyCodes.D
 });
 
+// COLOCAR ARVORES ALEATORIAS NO MAPA
+let numeroArvores = Phaser.Math.Between(5, 10);
+this.arvores = this.physics.add.staticGroup();
+
+for (let i = 0; i < numeroArvores; i++) {
+
+    let x = Phaser.Math.Between(100, 1100);
+    let y = Phaser.Math.Between(100, 600);
+
+    this.arvores.create(x, y, 'tree').setScale(0.10).setSize(30, 100).refreshBody();
+}
+
+
+// COLOCAR FOGOS ALEATORIOS NO MAPA
+let numeroFogos = Phaser.Math.Between(8, 15);
+
+for (let i = 0; i < numeroFogos; i++) {
+
+    let Fx;
+    let Fy;
+    let posicaoValida = false;
+    let tentativas = 0;
+
+    while (!posicaoValida && tentativas < 100) {
+
+        Fx = Phaser.Math.Between(100, 1100);
+        Fy = Phaser.Math.Between(100, 600);
+
+        posicaoValida = true;
+
+        // Verificar distância entre os fogos
+        for (let j = 0; j < this.fogo.length; j++) {
+
+            let distancia = Phaser.Math.Distance.Between(
+                Fx, Fy,
+                this.fogo[j].x, this.fogo[j].y
+            );
+
+            if (distancia < 150) {
+                posicaoValida = false;
+                break;
+            }
+        }
+
+        // Verificar distância entre os fogos e as árvores
+        let listaArvores = this.arvores.children.entries;
+
+        for (let j = 0; j < listaArvores.length; j++) {
+
+            let distancia = Phaser.Math.Distance.Between(
+                Fx, Fy,
+                listaArvores[j].x, listaArvores[j].y
+            );
+
+            if (distancia < 150) {
+                posicaoValida = false;
+                break;
+            }
+        }
+
+        tentativas++;
+    }
+
+    if (posicaoValida) {
+        this.fogo.push(
+            this.add.image(Fx, Fy, 'fire').setScale(0.05)
+        );
+    }
+}
+
+this.physics.add.collider(this.player, this.arvores);
 }
 
 update(){
@@ -78,7 +158,7 @@ update(){
 // ESQUERDA
 if (this.cursors.left.isDown)
 {
-    this.player.setVelocityX(-160);
+    this.player.setVelocityX(-100);
 
     this.player.anims.play('left', true);
 }
@@ -86,7 +166,7 @@ if (this.cursors.left.isDown)
 // DIREITA
 if (this.cursors.right.isDown)
 {
-    this.player.setVelocityX(160);
+    this.player.setVelocityX(100);
 
     this.player.anims.play('right', true);
 }
@@ -94,7 +174,7 @@ if (this.cursors.right.isDown)
 // BAIXO
 if (this.cursors.down.isDown)
 {
-    this.player.setVelocityY(160);
+    this.player.setVelocityY(100);
 
     this.player.anims.play('down', true);
 }
@@ -102,7 +182,7 @@ if (this.cursors.down.isDown)
 // CIMA
 if (this.cursors.up.isDown)
 {
-    this.player.setVelocityY(-160);
+    this.player.setVelocityY(-100);
 
     this.player.anims.play('up', true);
 }
@@ -136,4 +216,5 @@ switch (this.ultimaDirecao) {
 }
 
 }
+
 }
