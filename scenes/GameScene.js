@@ -1,11 +1,17 @@
-
 export default class GameScene extends Phaser.Scene {
 
     fogo = [];
+    armadilhas = [];
+
     arvores = null;
+    carros = null;
+
     vidas = 5;
     podePerderVida = true;
     coracoes = [];
+
+    nivel = 1;
+    nivelEmTransicao = false;
 
     sobreviventes = null;
     totalSobreviventes = 0;
@@ -16,11 +22,38 @@ export default class GameScene extends Phaser.Scene {
         super('GameScene');
     }
 
+    init(data) {
+
+        this.nivel = data.nivel || 1;
+
+        this.vidas = data.vidas !== undefined ? data.vidas : 5;
+        this.podePerderVida = true;
+        this.nivelEmTransicao = false;
+
+        this.coracoes = [];
+        this.fogo = [];
+        this.armadilhas = [];
+
+        this.arvores = null;
+        this.carros = null;
+
+        this.sobreviventes = null;
+        this.totalSobreviventes = 0;
+        this.sobreviventesResgatados = 0;
+        this.sobreviventesEntregues = 0;
+
+        this.ultimaDirecao = 'down';
+    }
+
     preload() {
 
         this.load.image('tree', 'images/arvore.png');
         this.load.image('fire', 'images/fogo.png');
         this.load.image('ground', 'images/chao.png');
+
+        this.load.image('cidade', 'images/cidade.png');
+        this.load.image('carro', 'images/carro.png');
+        this.load.image('armadilha', 'images/armadilha.png');
 
         this.load.spritesheet('robot', 'images/robo.png', {
             frameWidth: 300,
@@ -36,10 +69,28 @@ export default class GameScene extends Phaser.Scene {
 
     create() {
 
-        this.add.image(640, 360, 'ground');
+        // ESCOLHER O CENARIO
+        if (this.nivel === 1) {
+
+            this.add.image(640, 360, 'ground');
+
+        } else {
+
+            this.add.image(640, 360, 'cidade')
+                .setDisplaySize(1280, 720);
+        }
+
+        // TEXTO DO NIVEL
+        this.add.text(1100, 20, 'Nivel ' + this.nivel, {
+            fontSize: '24px',
+            color: '#ffffff',
+            backgroundColor: '#222222',
+            padding: 8
+        }).setScrollFactor(0);
 
         // CRIACAO DO PLAYER
         this.player = this.physics.add.sprite(0, 680, 'robot');
+
         this.player.setScale(0.3);
         this.player.setSize(200, 200);
         this.player.setCollideWorldBounds(true);
@@ -48,10 +99,17 @@ export default class GameScene extends Phaser.Scene {
         this.tendaX = 1160;
         this.tendaY = 70;
 
-        this.add.image(this.tendaX, this.tendaY, 'tent').setScale(0.15);
+        this.add.image(this.tendaX, this.tendaY, 'tent')
+            .setScale(0.15);
 
         // ZONA DE ENTREGA DA TENDA
-        this.zonaTenda = this.add.zone(this.tendaX, this.tendaY, 180, 120);
+        this.zonaTenda = this.add.zone(
+            this.tendaX,
+            this.tendaY,
+            180,
+            120
+        );
+
         this.physics.add.existing(this.zonaTenda, true);
 
         // CRIAR HUD DAS VIDAS
@@ -70,33 +128,48 @@ export default class GameScene extends Phaser.Scene {
         }
 
         // ANIMACOES DO PLAYER
-        this.anims.create({
-            key: 'left',
-            frames: this.anims.generateFrameNumbers('robot', { start: 4, end: 7 }),
-            frameRate: 10,
-            repeat: -1
-        });
+        if (!this.anims.exists('left')) {
 
-        this.anims.create({
-            key: 'right',
-            frames: this.anims.generateFrameNumbers('robot', { start: 8, end: 11 }),
-            frameRate: 10,
-            repeat: -1
-        });
+            this.anims.create({
+                key: 'left',
+                frames: this.anims.generateFrameNumbers('robot', {
+                    start: 4,
+                    end: 7
+                }),
+                frameRate: 10,
+                repeat: -1
+            });
 
-        this.anims.create({
-            key: 'up',
-            frames: this.anims.generateFrameNumbers('robot', { start: 12, end: 15 }),
-            frameRate: 10,
-            repeat: -1
-        });
+            this.anims.create({
+                key: 'right',
+                frames: this.anims.generateFrameNumbers('robot', {
+                    start: 8,
+                    end: 11
+                }),
+                frameRate: 10,
+                repeat: -1
+            });
 
-        this.anims.create({
-            key: 'down',
-            frames: this.anims.generateFrameNumbers('robot', { start: 0, end: 3 }),
-            frameRate: 10,
-            repeat: -1
-        });
+            this.anims.create({
+                key: 'up',
+                frames: this.anims.generateFrameNumbers('robot', {
+                    start: 12,
+                    end: 15
+                }),
+                frameRate: 10,
+                repeat: -1
+            });
+
+            this.anims.create({
+                key: 'down',
+                frames: this.anims.generateFrameNumbers('robot', {
+                    start: 0,
+                    end: 3
+                }),
+                frameRate: 10,
+                repeat: -1
+            });
+        }
 
         // TECLAS WASD
         this.cursors = this.input.keyboard.addKeys({
@@ -106,114 +179,22 @@ export default class GameScene extends Phaser.Scene {
             right: Phaser.Input.Keyboard.KeyCodes.D
         });
 
-        // COLOCAR ARVORES ALEATORIAS NO MAPA
-        let numeroArvores = Phaser.Math.Between(5, 10);
-
+        // CRIAR GRUPOS DE OBSTACULOS
         this.arvores = this.physics.add.group();
+        this.carros = this.physics.add.group();
 
-        for (let i = 0; i < numeroArvores; i++) {
+        // CRIAR OBSTACULOS CONSOANTE O NIVEL
+        if (this.nivel === 1) {
 
-            let x;
-            let y;
-            let posicaoValida = false;
-            let tentativas = 0;
+            this.criarArvores();
 
-            while (!posicaoValida && tentativas < 100) {
+        } else {
 
-                x = Phaser.Math.Between(100, 1100);
-                y = Phaser.Math.Between(100, 600);
-
-                let distanciaTenda_A = Phaser.Math.Distance.Between(
-                    x, y,
-                    this.tendaX, this.tendaY
-                );
-
-                posicaoValida = distanciaTenda_A >= 150;
-
-                tentativas++;
-            }
-
-            if (posicaoValida) {
-          let arvore = this.arvores.create(x, y, 'tree');
-
-arvore.setScale(0.10);
-arvore.setSize(200, 500);
-
-arvore.setImmovable(true);
-arvore.body.setAllowGravity(false);
-            }
+            this.criarCarros();
         }
 
-        // COLOCAR FOGOS ALEATORIOS NO MAPA
-        let numeroFogos = Phaser.Math.Between(8, 15);
-
-        this.fogo = [];
-
-        for (let i = 0; i < numeroFogos; i++) {
-
-            let Fx;
-            let Fy;
-            let posicaoValida = false;
-            let tentativas = 0;
-
-            while (!posicaoValida && tentativas < 100) {
-
-                Fx = Phaser.Math.Between(100, 1100);
-                Fy = Phaser.Math.Between(100, 600);
-
-                posicaoValida = true;
-
-                // VERIFICAR DISTANCIA ENTRE FOGOS
-                for (let j = 0; j < this.fogo.length; j++) {
-
-                    let distancia = Phaser.Math.Distance.Between(
-                        Fx, Fy,
-                        this.fogo[j].x, this.fogo[j].y
-                    );
-
-                    if (distancia < 150) {
-                        posicaoValida = false;
-                        break;
-                    }
-                }
-
-                // VERIFICAR DISTANCIA ENTRE FOGOS E ARVORES
-                let listaArvores = this.arvores.children.entries;
-
-                for (let j = 0; j < listaArvores.length; j++) {
-
-                    let distancia = Phaser.Math.Distance.Between(
-                        Fx, Fy,
-                        listaArvores[j].x, listaArvores[j].y
-                    );
-
-                    if (distancia < 150) {
-                        posicaoValida = false;
-                        break;
-                    }
-                }
-
-                // VERIFICAR DISTANCIA ENTRE FOGOS E TENDA
-                let distanciaTenda_F = Phaser.Math.Distance.Between(
-                    Fx, Fy,
-                    this.tendaX, this.tendaY
-                );
-
-                if (distanciaTenda_F < 150) {
-                    posicaoValida = false;
-                }
-
-                tentativas++;
-            }
-
-            if (posicaoValida) {
-                this.fogo.push(
-                    this.physics.add.staticImage(Fx, Fy, 'fire')
-                        .setScale(0.05)
-                        .refreshBody()
-                );
-            }
-        }
+        // CRIAR PERIGOS CONSOANTE O NIVEL
+        this.criarPerigos();
 
         // CRIAR SOBREVIVENTES
         this.sobreviventes = this.physics.add.staticGroup();
@@ -229,10 +210,13 @@ arvore.body.setAllowGravity(false);
         // COLISAO ENTRE PLAYER E ARVORES
         this.physics.add.collider(this.player, this.arvores);
 
-        // PLAYER TOCA NO FOGO
+        // COLISAO ENTRE PLAYER E CARROS
+        this.physics.add.collider(this.player, this.carros);
+
+        // PLAYER TOCA NUM PERIGO
         this.physics.add.overlap(
             this.player,
-            this.fogo,
+            this.perigos,
             this.perderVida,
             null,
             this
@@ -258,7 +242,8 @@ arvore.body.setAllowGravity(false);
 
         // CONTADOR DE SOBREVIVENTES
         this.textoSobreviventes = this.add.text(
-            20, 85,
+            20,
+            85,
             'Resgatados: 0/' + this.totalSobreviventes,
             {
                 fontSize: '22px',
@@ -269,6 +254,206 @@ arvore.body.setAllowGravity(false);
         );
 
         this.textoSobreviventes.setScrollFactor(0);
+    }
+
+    // CRIAR ARVORES DO NIVEL 1
+    criarArvores() {
+
+        let numeroArvores = Phaser.Math.Between(5, 10);
+
+        for (let i = 0; i < numeroArvores; i++) {
+
+            let x;
+            let y;
+            let posicaoValida = false;
+            let tentativas = 0;
+
+            while (!posicaoValida && tentativas < 100) {
+
+                x = Phaser.Math.Between(100, 1100);
+                y = Phaser.Math.Between(100, 600);
+
+                let distanciaTenda = Phaser.Math.Distance.Between(
+                    x, y,
+                    this.tendaX, this.tendaY
+                );
+
+                posicaoValida = distanciaTenda >= 150;
+
+                // EVITAR OUTRAS ARVORES
+                let listaArvores = this.arvores.children.entries;
+
+                for (let j = 0; j < listaArvores.length; j++) {
+
+                    let distancia = Phaser.Math.Distance.Between(
+                        x, y,
+                        listaArvores[j].x,
+                        listaArvores[j].y
+                    );
+
+                    if (distancia < 120) {
+                        posicaoValida = false;
+                        break;
+                    }
+                }
+
+                tentativas++;
+            }
+
+            if (posicaoValida) {
+
+                let arvore = this.arvores.create(x, y, 'tree');
+
+                arvore.setScale(0.10);
+                arvore.setSize(200, 500);
+                arvore.setImmovable(true);
+                arvore.body.setAllowGravity(false);
+            }
+        }
+    }
+
+    // CRIAR CARROS DO NIVEL 2
+    criarCarros() {
+
+        let posicoesCarros = [
+            { x: 350, y: 220 },
+            { x: 850, y: 500 },
+            { x: 1050, y: 250 }
+        ];
+
+        for (let i = 0; i < posicoesCarros.length; i++) {
+
+            let carro = this.carros.create(
+                posicoesCarros[i].x,
+                posicoesCarros[i].y,
+                'carro'
+            );
+
+            carro.setScale(0.07);
+
+            // HITBOX DO CARRO
+            carro.body.setSize(100 / carro.scaleX, 50 / carro.scaleY);
+
+            carro.setImmovable(true);
+            carro.body.setAllowGravity(false);
+        }
+    }
+
+    // CRIAR PERIGOS
+    criarPerigos() {
+
+        this.perigos = [];
+
+        let numeroPerigos = Phaser.Math.Between(8, 15);
+
+        let imagemPerigo;
+        let escalaPerigo;
+
+        if (this.nivel === 1) {
+
+            imagemPerigo = 'fire';
+            escalaPerigo = 0.05;
+
+        } else {
+
+            imagemPerigo = 'armadilha';
+            escalaPerigo = 0.08;
+        }
+
+        for (let i = 0; i < numeroPerigos; i++) {
+
+            let x;
+            let y;
+            let posicaoValida = false;
+            let tentativas = 0;
+
+            while (!posicaoValida && tentativas < 100) {
+
+                x = Phaser.Math.Between(100, 1100);
+                y = Phaser.Math.Between(100, 600);
+
+                posicaoValida = true;
+
+                // VERIFICAR DISTANCIA ENTRE PERIGOS
+                for (let j = 0; j < this.perigos.length; j++) {
+
+                    let distancia = Phaser.Math.Distance.Between(
+                        x, y,
+                        this.perigos[j].x,
+                        this.perigos[j].y
+                    );
+
+                    if (distancia < 150) {
+                        posicaoValida = false;
+                        break;
+                    }
+                }
+
+                // VERIFICAR DISTANCIA DAS ARVORES
+                let listaArvores = this.arvores.children.entries;
+
+                for (let j = 0; j < listaArvores.length; j++) {
+
+                    let distancia = Phaser.Math.Distance.Between(
+                        x, y,
+                        listaArvores[j].x,
+                        listaArvores[j].y
+                    );
+
+                    if (distancia < 150) {
+                        posicaoValida = false;
+                        break;
+                    }
+                }
+
+                // VERIFICAR DISTANCIA DOS CARROS
+                let listaCarros = this.carros.children.entries;
+
+                for (let j = 0; j < listaCarros.length; j++) {
+
+                    let distancia = Phaser.Math.Distance.Between(
+                        x, y,
+                        listaCarros[j].x,
+                        listaCarros[j].y
+                    );
+
+                    if (distancia < 220) {
+                        posicaoValida = false;
+                        break;
+                    }
+                }
+
+                // VERIFICAR DISTANCIA DA TENDA
+                let distanciaTenda = Phaser.Math.Distance.Between(
+                    x, y,
+                    this.tendaX,
+                    this.tendaY
+                );
+
+                if (distanciaTenda < 150) {
+                    posicaoValida = false;
+                }
+
+                tentativas++;
+            }
+
+            if (posicaoValida) {
+
+                let perigo = this.physics.add.staticImage(
+                    x,
+                    y,
+                    imagemPerigo
+                );
+
+                perigo.setScale(escalaPerigo);
+
+                // HITBOX DO PERIGO
+                perigo.body.setSize(60, 60);
+                perigo.refreshBody();
+
+                this.perigos.push(perigo);
+            }
+        }
     }
 
     // CRIAR HOMENS E MULHERES
@@ -291,7 +476,8 @@ arvore.body.setAllowGravity(false);
                 // VERIFICAR DISTANCIA DA TENDA
                 let distanciaTenda = Phaser.Math.Distance.Between(
                     x, y,
-                    this.tendaX, this.tendaY
+                    this.tendaX,
+                    this.tendaY
                 );
 
                 if (distanciaTenda < 150) {
@@ -305,7 +491,8 @@ arvore.body.setAllowGravity(false);
 
                     let distancia = Phaser.Math.Distance.Between(
                         x, y,
-                        listaArvores[j].x, listaArvores[j].y
+                        listaArvores[j].x,
+                        listaArvores[j].y
                     );
 
                     if (distancia < 100) {
@@ -314,12 +501,30 @@ arvore.body.setAllowGravity(false);
                     }
                 }
 
-                // VERIFICAR DISTANCIA DOS FOGOS
-                for (let j = 0; j < this.fogo.length; j++) {
+                // VERIFICAR DISTANCIA DOS CARROS
+                let listaCarros = this.carros.children.entries;
+
+                for (let j = 0; j < listaCarros.length; j++) {
 
                     let distancia = Phaser.Math.Distance.Between(
                         x, y,
-                        this.fogo[j].x, this.fogo[j].y
+                        listaCarros[j].x,
+                        listaCarros[j].y
+                    );
+
+                    if (distancia < 100) {
+                        posicaoValida = false;
+                        break;
+                    }
+                }
+
+                // VERIFICAR DISTANCIA DOS PERIGOS
+                for (let j = 0; j < this.perigos.length; j++) {
+
+                    let distancia = Phaser.Math.Distance.Between(
+                        x, y,
+                        this.perigos[j].x,
+                        this.perigos[j].y
                     );
 
                     if (distancia < 100) {
@@ -335,7 +540,8 @@ arvore.body.setAllowGravity(false);
 
                     let distancia = Phaser.Math.Distance.Between(
                         x, y,
-                        listaSobreviventes[j].x, listaSobreviventes[j].y
+                        listaSobreviventes[j].x,
+                        listaSobreviventes[j].y
                     );
 
                     if (distancia < 80) {
@@ -349,12 +555,13 @@ arvore.body.setAllowGravity(false);
 
             if (posicaoValida) {
 
-     let pessoa = this.sobreviventes.create(x, y, tipo);
+                let pessoa = this.sobreviventes.create(
+                    x, y, tipo
+                );
 
-pessoa.setScale(0.10);
-pessoa.refreshBody();
-
-pessoa.body.setSize(30, 40);
+                pessoa.setScale(0.10);
+                pessoa.refreshBody();
+                pessoa.body.setSize(30, 40);
             }
         }
     }
@@ -377,11 +584,17 @@ pessoa.body.setSize(30, 40);
     // ENTREGAR SOBREVIVENTES
     entregarSobreviventes() {
 
-        if (this.sobreviventesResgatados > 0) {
+        if (
+            this.sobreviventesResgatados > 0 &&
+            !this.nivelEmTransicao
+        ) {
 
             this.sobreviventesEntregues += this.sobreviventesResgatados;
 
-            console.log('Sobreviventes entregues: ' + this.sobreviventesEntregues);
+            console.log(
+                'Sobreviventes entregues: ' +
+                this.sobreviventesEntregues
+            );
 
             this.sobreviventesResgatados = 0;
 
@@ -390,27 +603,133 @@ pessoa.body.setSize(30, 40);
                 ' | Entregues: ' + this.sobreviventesEntregues
             );
 
+            // VERIFICAR SE TODOS FORAM ENTREGUES
             if (this.sobreviventesEntregues === this.totalSobreviventes) {
+
+                this.nivelEmTransicao = true;
 
                 this.physics.world.pause();
 
-                this.add.text(640, 360, 'NIVEL CONCLUIDO!', {
-                    fontSize: '40px',
-                    color: '#ffffff',
-                    backgroundColor: '#225522',
-                    padding: 15
-                }).setOrigin(0.5).setScrollFactor(0);
+                if (this.nivel === 1) {
+
+                    // ECRA DE TRANSICAO PARA O NIVEL 2
+                    this.mostrarTransicaoNivel();
+
+                } else {
+
+                    // ECRA FINAL
+                    this.add.rectangle(
+                        640, 360,
+                        1280, 720,
+                        0x000000,
+                        0.85
+                    ).setScrollFactor(0).setDepth(100);
+
+                    this.add.text(
+                        640,
+                        310,
+                        'JOGO CONCLUIDO!',
+                        {
+                            fontSize: '48px',
+                            color: '#ffffff',
+                            fontStyle: 'bold'
+                        }
+                    )
+                        .setOrigin(0.5)
+                        .setScrollFactor(0)
+                        .setDepth(101);
+
+                    this.add.text(
+                        640,
+                        380,
+                        'Todas as pessoas foram resgatadas!',
+                        {
+                            fontSize: '24px',
+                            color: '#ffffff'
+                        }
+                    )
+                        .setOrigin(0.5)
+                        .setScrollFactor(0)
+                        .setDepth(101);
+                }
             }
         }
     }
 
+    // MOSTRAR TRANSICAO ENTRE NIVEIS
+    mostrarTransicaoNivel() {
+
+        this.add.rectangle(
+            640, 360,
+            1280, 720,
+            0x000000,
+            0.85
+        ).setScrollFactor(0).setDepth(100);
+
+        this.add.text(
+            640,
+            270,
+            'NIVEL 1 CONCLUIDO!',
+            {
+                fontSize: '42px',
+                color: '#ffffff',
+                fontStyle: 'bold'
+            }
+        )
+            .setOrigin(0.5)
+            .setScrollFactor(0)
+            .setDepth(101);
+
+        this.add.text(
+            640,
+            360,
+            'PREPARA-TE PARA A CIDADE',
+            {
+                fontSize: '32px',
+                color: '#ffcc55',
+                fontStyle: 'bold'
+            }
+        )
+            .setOrigin(0.5)
+            .setScrollFactor(0)
+            .setDepth(101);
+
+        this.add.text(
+            640,
+            430,
+            'Nova zona de salvamento: evita as armadilhas!',
+            {
+                fontSize: '21px',
+                color: '#ffffff'
+            }
+        )
+            .setOrigin(0.5)
+            .setScrollFactor(0)
+            .setDepth(101);
+
+        // AGUARDAR 3 SEGUNDOS E INICIAR O NIVEL 2
+        this.time.delayedCall(3000, () => {
+
+            this.scene.restart({
+                nivel: 2,
+                vidas: this.vidas
+            });
+
+        });
+    }
+
     update() {
+
+        if (this.nivelEmTransicao) {
+            return;
+        }
 
         this.player.setVelocityX(0);
         this.player.setVelocityY(0);
 
         // ESQUERDA
         if (this.cursors.left.isDown) {
+
             this.player.setVelocityX(-100);
             this.player.anims.play('left', true);
             this.ultimaDirecao = 'left';
@@ -418,6 +737,7 @@ pessoa.body.setSize(30, 40);
 
         // DIREITA
         if (this.cursors.right.isDown) {
+
             this.player.setVelocityX(100);
             this.player.anims.play('right', true);
             this.ultimaDirecao = 'right';
@@ -425,6 +745,7 @@ pessoa.body.setSize(30, 40);
 
         // BAIXO
         if (this.cursors.down.isDown) {
+
             this.player.setVelocityY(100);
             this.player.anims.play('down', true);
             this.ultimaDirecao = 'down';
@@ -432,6 +753,7 @@ pessoa.body.setSize(30, 40);
 
         // CIMA
         if (this.cursors.up.isDown) {
+
             this.player.setVelocityY(-100);
             this.player.anims.play('up', true);
             this.ultimaDirecao = 'up';
