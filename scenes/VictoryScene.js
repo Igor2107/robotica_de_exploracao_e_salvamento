@@ -4,8 +4,15 @@ export default class VictoryScene extends Phaser.Scene {
     constructor() {
         super('VictoryScene');
     }
+    preload() {
+    this.load.audio('somVictory', 'audio/victory.wav');
+}
 
     create() {
+
+        this.sound.play('somVictory', {
+    volume: 0.7
+});
 
         // FUNDO
         this.add.rectangle(
@@ -56,6 +63,24 @@ export default class VictoryScene extends Phaser.Scene {
                 color: '#cccccc'
             }
         ).setOrigin(0.5);
+
+        let minutos = Math.floor(this.tempoTotal / 60);
+let segundos = Math.floor(this.tempoTotal % 60);
+
+let tempoFormatado =
+    String(minutos).padStart(2, '0') + ':' +
+    String(segundos).padStart(2, '0');
+
+this.add.text(
+    640,
+    420,
+    'Tempo total: ' + tempoFormatado,
+    {
+        fontSize: '28px',
+        color: '#ffb347',
+        fontStyle: 'bold'
+    }
+).setOrigin(0.5);
 
         // BOTAO JOGAR NOVAMENTE
         let botaoRecomecar = this.add.text(
@@ -126,4 +151,8 @@ export default class VictoryScene extends Phaser.Scene {
             this.scene.start('MenuScene');
         });
     }
+
+    init(data) {
+    this.tempoTotal = data.tempoTotal || 0;
+}
 }
