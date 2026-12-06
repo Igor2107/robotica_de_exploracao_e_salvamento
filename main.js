@@ -1,7 +1,7 @@
 import MenuScene from './scenes/MenuScene.js';
-//import InstructionsScene from './scenes/InstructionsScene.js';
+import InstructionsScene  from './scenes/InstructionsScene.js';
 import GameScene from './scenes/GameScene.js';
-//import GameOverScene from './scenes/GameOverScene.js';
+import GameOverScene from './scenes/GameOverScene.js';
 
 const config = {
 
@@ -23,9 +23,11 @@ const config = {
 
     scene: [
         MenuScene,
-       // InstructionsScene,
+       
         GameScene,
-       // GameOverScene
+        GameOverScene,
+        InstructionsScene,
+
     ]
 
 };
