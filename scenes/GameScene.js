@@ -617,41 +617,9 @@ export default class GameScene extends Phaser.Scene {
 
                 } else {
 
-                    // ECRA FINAL
-                    this.add.rectangle(
-                        640, 360,
-                        1280, 720,
-                        0x000000,
-                        0.85
-                    ).setScrollFactor(0).setDepth(100);
+    this.scene.start('VictoryScene');
 
-                    this.add.text(
-                        640,
-                        310,
-                        'JOGO CONCLUIDO!',
-                        {
-                            fontSize: '48px',
-                            color: '#ffffff',
-                            fontStyle: 'bold'
-                        }
-                    )
-                        .setOrigin(0.5)
-                        .setScrollFactor(0)
-                        .setDepth(101);
-
-                    this.add.text(
-                        640,
-                        380,
-                        'Todas as pessoas foram resgatadas!',
-                        {
-                            fontSize: '24px',
-                            color: '#ffffff'
-                        }
-                    )
-                        .setOrigin(0.5)
-                        .setScrollFactor(0)
-                        .setDepth(101);
-                }
+}
             }
         }
     }
