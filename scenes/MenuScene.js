@@ -49,7 +49,7 @@ export default class MenuScene extends Phaser.Scene {
         instructions.setInteractive({ useHandCursor: true });
 
         instructions.on('pointerdown', () => {
-            console.log('Instrucoes');
+            this.scene.start('InstructionsScene');
         });
 
         // Botao CREDITS
