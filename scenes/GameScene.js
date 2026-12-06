@@ -23,7 +23,7 @@ export default class GameScene extends Phaser.Scene {
     }
 
     init(data) {
-
+        this.tempoTotal = data.tempoTotal || 0;
         this.nivel = data.nivel || 1;
 
         this.vidas = data.vidas !== undefined ? data.vidas : 5;
@@ -65,9 +65,46 @@ export default class GameScene extends Phaser.Scene {
         this.load.image('coracaoVazio', 'images/coracao_vazio.png');
         this.load.image('homem', 'images/homem.png');
         this.load.image('mulher', 'images/mulher.png');
+        this.load.audio('musicaFundo', 'audio/musica_fundo.wav');
+        this.load.audio('perderVida', 'audio/perder_vida.wav');
+        this.load.audio('somResgate', 'audio/resgatar_pessoa.wav');
     }
 
     create() {
+      this.somResgate = this.sound.add('somResgate', {
+    volume: 0.6
+});
+
+        this.somPerderVida = this.sound.add('perderVida', {
+    volume: 0.6
+});
+
+
+  if (!this.musicaFundo) {
+    this.musicaFundo = this.sound.add('musicaFundo', {
+        loop: true,
+        volume: 0.3
+    });
+}
+
+if (!this.musicaFundo.isPlaying) {
+    this.musicaFundo.play();
+}
+
+        // CRONOMETRO
+this.textoCronometro = this.add.text(
+    20,
+    130,
+    'Tempo: 00:00',
+    {
+        fontSize: '22px',
+        color: '#ffffff',
+        backgroundColor: '#222222',
+        padding: 8
+    }
+);
+
+this.textoCronometro.setScrollFactor(0);
 
         // ESCOLHER O CENARIO
         if (this.nivel === 1) {
@@ -81,7 +118,7 @@ export default class GameScene extends Phaser.Scene {
         }
 
         // TEXTO DO NIVEL
-        this.add.text(1100, 20, 'Nivel ' + this.nivel, {
+        this.add.text(700, 20, 'Nivel ' + this.nivel, {
             fontSize: '24px',
             color: '#ffffff',
             backgroundColor: '#222222',
@@ -241,9 +278,7 @@ export default class GameScene extends Phaser.Scene {
         );
 
         // CONTADOR DE SOBREVIVENTES
-        this.textoSobreviventes = this.add.text(
-            20,
-            85,
+        this.textoSobreviventes = this.add.text(300,20,
             'Resgatados: 0/' + this.totalSobreviventes,
             {
                 fontSize: '22px',
@@ -570,6 +605,7 @@ export default class GameScene extends Phaser.Scene {
     resgatarSobrevivente(player, sobrevivente) {
 
         sobrevivente.destroy();
+        this.somResgate.play();
 
         this.sobreviventesResgatados++;
 
@@ -617,7 +653,9 @@ export default class GameScene extends Phaser.Scene {
 
                 } else {
 
-    this.scene.start('VictoryScene');
+    this.scene.start('VictoryScene', {
+    tempoTotal: this.tempoTotal
+});
 
 }
             }
@@ -679,18 +717,32 @@ export default class GameScene extends Phaser.Scene {
         this.time.delayedCall(3000, () => {
 
             this.scene.restart({
-                nivel: 2,
-                vidas: this.vidas
-            });
+    nivel: 2,
+    vidas: this.vidas,
+    tempoTotal: this.tempoTotal
+});
 
         });
+
+   
     }
 
-    update() {
+    update(time, delta) {
 
         if (this.nivelEmTransicao) {
             return;
         }
+        // ATUALIZAR CRONOMETRO
+this.tempoTotal += delta / 1000;
+
+let minutos = Math.floor(this.tempoTotal / 60);
+let segundos = Math.floor(this.tempoTotal % 60);
+
+let tempoFormatado =
+    String(minutos).padStart(2, '0') + ':' +
+    String(segundos).padStart(2, '0');
+
+this.textoCronometro.setText('Tempo: ' + tempoFormatado);
 
         this.player.setVelocityX(0);
         this.player.setVelocityY(0);
@@ -756,6 +808,8 @@ export default class GameScene extends Phaser.Scene {
                     break;
             }
         }
+       
+        
     }
 
     // PERDER VIDA
@@ -764,6 +818,7 @@ export default class GameScene extends Phaser.Scene {
         if (this.podePerderVida && this.vidas > 0) {
 
             this.vidas--;
+            this.somPerderVida.play();
 
             this.coracoes[this.vidas].setTexture('coracaoVazio');
 

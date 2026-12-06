@@ -4,8 +4,15 @@ export default class GameOverScene extends Phaser.Scene {
     constructor() {
         super('GameOverScene');
     }
+    preload() {
+    this.load.audio('somGameOver', 'audio/game_over.wav');
+}
 
     create() {
+
+        this.sound.play('somGameOver', {
+    volume: 0.7
+});
 
         // FUNDO
         this.add.rectangle(
