@@ -1,34 +1,39 @@
 
 export default class GameOverScene extends Phaser.Scene {
 
+    // CONSTRUTOR DA SCENE GAME OVER
     constructor() {
         super('GameOverScene');
     }
-    preload() {
-    this.load.audio('somGameOver', 'audio/game_over.wav');
-}
 
+    // CARREGAR O EFEITO SONORO DE GAME OVER
+    preload() {
+        this.load.audio('somGameOver', 'audio/game_over.wav');
+    }
+
+    // CRIAR OS ELEMENTOS DO ECRA GAME OVER
     create() {
 
+        // REPRODUZIR O SOM DE GAME OVER
         this.sound.play('somGameOver', {
-    volume: 0.7
-});
+            volume: 0.7
+        });
 
-        // FUNDO
+        // CRIAR O FUNDO DO ECRA
         this.add.rectangle(
             640, 360,
             1280, 720,
             0x14221a
         );
 
-        // TITULO GAME OVER
+        // CRIAR O TITULO GAME OVER
         this.add.text(640, 180, 'GAME OVER', {
             fontSize: '64px',
             color: '#e74c3c',
             fontStyle: 'bold'
         }).setOrigin(0.5);
 
-        // MENSAGEM
+        // MOSTRAR MENSAGEM DE FALTA DE VIDAS
         this.add.text(
             640,
             270,
@@ -39,6 +44,7 @@ export default class GameOverScene extends Phaser.Scene {
             }
         ).setOrigin(0.5);
 
+        // MOSTRAR MENSAGEM DE FALHA DA OPERACAO
         this.add.text(
             640,
             330,
@@ -49,7 +55,7 @@ export default class GameOverScene extends Phaser.Scene {
             }
         ).setOrigin(0.5);
 
-        // BOTAO TENTAR NOVAMENTE
+        // CRIAR BOTAO PARA TENTAR NOVAMENTE
         let botaoRecomecar = this.add.text(
             640,
             450,
@@ -65,18 +71,22 @@ export default class GameOverScene extends Phaser.Scene {
             }
         ).setOrigin(0.5);
 
+        // PERMITIR INTERACAO COM O BOTAO
         botaoRecomecar.setInteractive({
             useHandCursor: true
         });
 
+        // ALTERAR A COR DO BOTAO QUANDO O RATO PASSA POR CIMA
         botaoRecomecar.on('pointerover', () => {
             botaoRecomecar.setBackgroundColor('#489c59');
         });
 
+        // RESTAURAR A COR ORIGINAL DO BOTAO
         botaoRecomecar.on('pointerout', () => {
             botaoRecomecar.setBackgroundColor('#347a43');
         });
 
+        // REINICIAR O JOGO AO CLICAR NO BOTAO
         botaoRecomecar.on('pointerdown', () => {
 
             this.scene.start('GameScene', {
@@ -86,7 +96,7 @@ export default class GameOverScene extends Phaser.Scene {
 
         });
 
-        // BOTAO VOLTAR AO MENU
+        // CRIAR BOTAO PARA VOLTAR AO MENU
         let botaoMenu = this.add.text(
             640,
             550,
@@ -102,18 +112,22 @@ export default class GameOverScene extends Phaser.Scene {
             }
         ).setOrigin(0.5);
 
+        // PERMITIR INTERACAO COM O BOTAO
         botaoMenu.setInteractive({
             useHandCursor: true
         });
 
+        // ALTERAR A COR DO BOTAO QUANDO O RATO PASSA POR CIMA
         botaoMenu.on('pointerover', () => {
             botaoMenu.setBackgroundColor('#666666');
         });
 
+        // RESTAURAR A COR ORIGINAL DO BOTAO
         botaoMenu.on('pointerout', () => {
             botaoMenu.setBackgroundColor('#444444');
         });
 
+        // VOLTAR AO MENU PRINCIPAL AO CLICAR
         botaoMenu.on('pointerdown', () => {
             this.scene.start('MenuScene');
         });
