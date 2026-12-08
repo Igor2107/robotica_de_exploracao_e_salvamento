@@ -1,18 +1,23 @@
-
+// SCENE DE VITORIA DO JOGO
 export default class VictoryScene extends Phaser.Scene {
 
+    // CONSTRUTOR DA SCENE
     constructor() {
         super('VictoryScene');
     }
-    preload() {
-    this.load.audio('somVictory', 'audio/victory.wav');
-}
 
+    // CARREGAR O EFEITO SONORO DE VITORIA
+    preload() {
+        this.load.audio('somVictory', 'audio/victory.wav');
+    }
+
+    // CRIAR O ECRA DE VITORIA
     create() {
 
+        // REPRODUZIR O SOM DE VITORIA
         this.sound.play('somVictory', {
-    volume: 0.7
-});
+            volume: 0.7
+        });
 
         // FUNDO
         this.add.rectangle(
@@ -21,7 +26,7 @@ export default class VictoryScene extends Phaser.Scene {
             0x14221a
         );
 
-        // TITULO
+        // TITULO PRINCIPAL
         this.add.text(
             640,
             180,
@@ -33,7 +38,7 @@ export default class VictoryScene extends Phaser.Scene {
             }
         ).setOrigin(0.5);
 
-        // MENSAGEM
+        // MENSAGEM DE PARABENS
         this.add.text(
             640,
             270,
@@ -44,6 +49,7 @@ export default class VictoryScene extends Phaser.Scene {
             }
         ).setOrigin(0.5);
 
+        // CONFIRMAR QUE TODOS OS SOBREVIVENTES FORAM RESGATADOS
         this.add.text(
             640,
             330,
@@ -54,6 +60,7 @@ export default class VictoryScene extends Phaser.Scene {
             }
         ).setOrigin(0.5);
 
+        // MENSAGEM DE SUCESSO DA OPERACAO
         this.add.text(
             640,
             375,
@@ -64,23 +71,26 @@ export default class VictoryScene extends Phaser.Scene {
             }
         ).setOrigin(0.5);
 
+        // CALCULAR OS MINUTOS E SEGUNDOS DA PARTIDA
         let minutos = Math.floor(this.tempoTotal / 60);
-let segundos = Math.floor(this.tempoTotal % 60);
+        let segundos = Math.floor(this.tempoTotal % 60);
 
-let tempoFormatado =
-    String(minutos).padStart(2, '0') + ':' +
-    String(segundos).padStart(2, '0');
+        // FORMATAR O TEMPO NO FORMATO MM:SS
+        let tempoFormatado =
+            String(minutos).padStart(2, '0') + ':' +
+            String(segundos).padStart(2, '0');
 
-this.add.text(
-    640,
-    420,
-    'Tempo total: ' + tempoFormatado,
-    {
-        fontSize: '28px',
-        color: '#ffb347',
-        fontStyle: 'bold'
-    }
-).setOrigin(0.5);
+        // MOSTRAR O TEMPO TOTAL DA OPERACAO
+        this.add.text(
+            640,
+            420,
+            'Tempo total: ' + tempoFormatado,
+            {
+                fontSize: '28px',
+                color: '#ffb347',
+                fontStyle: 'bold'
+            }
+        ).setOrigin(0.5);
 
         // BOTAO JOGAR NOVAMENTE
         let botaoRecomecar = this.add.text(
@@ -98,18 +108,22 @@ this.add.text(
             }
         ).setOrigin(0.5);
 
+        // PERMITIR INTERACAO COM O BOTAO
         botaoRecomecar.setInteractive({
             useHandCursor: true
         });
 
+        // ALTERAR A COR QUANDO O RATO PASSA POR CIMA
         botaoRecomecar.on('pointerover', () => {
             botaoRecomecar.setBackgroundColor('#489c59');
         });
 
+        // RESTAURAR A COR QUANDO O RATO SAI
         botaoRecomecar.on('pointerout', () => {
             botaoRecomecar.setBackgroundColor('#347a43');
         });
 
+        // REINICIAR O JOGO AO CLICAR NO BOTAO
         botaoRecomecar.on('pointerdown', () => {
 
             this.scene.start('GameScene', {
@@ -135,24 +149,29 @@ this.add.text(
             }
         ).setOrigin(0.5);
 
+        // PERMITIR INTERACAO COM O BOTAO
         botaoMenu.setInteractive({
             useHandCursor: true
         });
 
+        // ALTERAR A COR QUANDO O RATO PASSA POR CIMA
         botaoMenu.on('pointerover', () => {
             botaoMenu.setBackgroundColor('#666666');
         });
 
+        // RESTAURAR A COR QUANDO O RATO SAI
         botaoMenu.on('pointerout', () => {
             botaoMenu.setBackgroundColor('#444444');
         });
 
+        // VOLTAR AO MENU PRINCIPAL
         botaoMenu.on('pointerdown', () => {
             this.scene.start('MenuScene');
         });
     }
 
+    // RECEBER OS DADOS ENVIADOS PELA GAME SCENE
     init(data) {
-    this.tempoTotal = data.tempoTotal || 0;
-}
+        this.tempoTotal = data.tempoTotal || 0;
+    }
 }

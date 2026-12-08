@@ -1,3 +1,4 @@
+// SCENE PRINCIPAL: CONTROLA A JOGABILIDADE DOS DOIS NIVEIS
 export default class GameScene extends Phaser.Scene {
 
     fogo = [];
@@ -18,10 +19,12 @@ export default class GameScene extends Phaser.Scene {
     sobreviventesResgatados = 0;
     sobreviventesEntregues = 0;
 
+    // CONSTRUTOR DA SCENE
     constructor() {
         super('GameScene');
     }
 
+    // INICIALIZAR OU RECUPERAR OS DADOS DA PARTIDA
     init(data) {
         this.tempoTotal = data.tempoTotal || 0;
         this.nivel = data.nivel || 1;
@@ -45,6 +48,7 @@ export default class GameScene extends Phaser.Scene {
         this.ultimaDirecao = 'down';
     }
 
+    // CARREGAR IMAGENS, SPRITES E EFEITOS SONOROS
     preload() {
 
         this.load.image('tree', 'images/arvore.png');
@@ -65,48 +69,53 @@ export default class GameScene extends Phaser.Scene {
         this.load.image('coracaoVazio', 'images/coracao_vazio.png');
         this.load.image('homem', 'images/homem.png');
         this.load.image('mulher', 'images/mulher.png');
+
         this.load.audio('musicaFundo', 'audio/musica_fundo.wav');
         this.load.audio('perderVida', 'audio/perder_vida.wav');
         this.load.audio('somResgate', 'audio/resgatar_pessoa.wav');
     }
 
+    // CRIAR OS ELEMENTOS E CONFIGURAR A JOGABILIDADE
     create() {
-      this.somResgate = this.sound.add('somResgate', {
-    volume: 0.6
-});
 
+        // CONFIGURAR SOM DE RESGATE
+        this.somResgate = this.sound.add('somResgate', {
+            volume: 0.6
+        });
+
+        // CONFIGURAR SOM DE PERDA DE VIDA
         this.somPerderVida = this.sound.add('perderVida', {
-    volume: 0.6
-});
+            volume: 0.6
+        });
 
+        // CRIAR E REPRODUZIR A MUSICA DE FUNDO
+        if (!this.musicaFundo) {
+            this.musicaFundo = this.sound.add('musicaFundo', {
+                loop: true,
+                volume: 0.3
+            });
+        }
 
-  if (!this.musicaFundo) {
-    this.musicaFundo = this.sound.add('musicaFundo', {
-        loop: true,
-        volume: 0.3
-    });
-}
-
-if (!this.musicaFundo.isPlaying) {
-    this.musicaFundo.play();
-}
+        if (!this.musicaFundo.isPlaying) {
+            this.musicaFundo.play();
+        }
 
         // CRONOMETRO
-this.textoCronometro = this.add.text(
-    20,
-    130,
-    'Tempo: 00:00',
-    {
-        fontSize: '22px',
-        color: '#ffffff',
-        backgroundColor: '#222222',
-        padding: 8
-    }
-);
+        this.textoCronometro = this.add.text(
+            20,
+            130,
+            'Tempo: 00:00',
+            {
+                fontSize: '22px',
+                color: '#ffffff',
+                backgroundColor: '#222222',
+                padding: 8
+            }
+        );
 
-this.textoCronometro.setScrollFactor(0);
+        this.textoCronometro.setScrollFactor(0);
 
-        // ESCOLHER O CENARIO
+        // ESCOLHER O CENARIO CONSOANTE O NIVEL
         if (this.nivel === 1) {
 
             this.add.image(640, 360, 'ground');
@@ -278,7 +287,9 @@ this.textoCronometro.setScrollFactor(0);
         );
 
         // CONTADOR DE SOBREVIVENTES
-        this.textoSobreviventes = this.add.text(300,20,
+        this.textoSobreviventes = this.add.text(
+            300,
+            20,
             'Resgatados: 0/' + this.totalSobreviventes,
             {
                 fontSize: '22px',
@@ -291,7 +302,7 @@ this.textoCronometro.setScrollFactor(0);
         this.textoSobreviventes.setScrollFactor(0);
     }
 
-    // CRIAR ARVORES DO NIVEL 1
+    // CRIAR AS ARVORES DO NIVEL 1
     criarArvores() {
 
         let numeroArvores = Phaser.Math.Between(5, 10);
@@ -303,6 +314,7 @@ this.textoCronometro.setScrollFactor(0);
             let posicaoValida = false;
             let tentativas = 0;
 
+            // PROCURAR UMA POSICAO VALIDA PARA CADA ARVORE
             while (!posicaoValida && tentativas < 100) {
 
                 x = Phaser.Math.Between(100, 1100);
@@ -335,6 +347,7 @@ this.textoCronometro.setScrollFactor(0);
                 tentativas++;
             }
 
+            // CRIAR A ARVORE SE A POSICAO FOR VALIDA
             if (posicaoValida) {
 
                 let arvore = this.arvores.create(x, y, 'tree');
@@ -347,7 +360,7 @@ this.textoCronometro.setScrollFactor(0);
         }
     }
 
-    // CRIAR CARROS DO NIVEL 2
+    // CRIAR OS CARROS DO NIVEL 2
     criarCarros() {
 
         let posicoesCarros = [
@@ -374,7 +387,7 @@ this.textoCronometro.setScrollFactor(0);
         }
     }
 
-    // CRIAR PERIGOS
+    // CRIAR OS PERIGOS DO NIVEL ATUAL
     criarPerigos() {
 
         this.perigos = [];
@@ -384,6 +397,7 @@ this.textoCronometro.setScrollFactor(0);
         let imagemPerigo;
         let escalaPerigo;
 
+        // ESCOLHER O TIPO DE PERIGO CONSOANTE O NIVEL
         if (this.nivel === 1) {
 
             imagemPerigo = 'fire';
@@ -402,6 +416,7 @@ this.textoCronometro.setScrollFactor(0);
             let posicaoValida = false;
             let tentativas = 0;
 
+            // PROCURAR UMA POSICAO VALIDA PARA O PERIGO
             while (!posicaoValida && tentativas < 100) {
 
                 x = Phaser.Math.Between(100, 1100);
@@ -472,6 +487,7 @@ this.textoCronometro.setScrollFactor(0);
                 tentativas++;
             }
 
+            // CRIAR O PERIGO SE A POSICAO FOR VALIDA
             if (posicaoValida) {
 
                 let perigo = this.physics.add.staticImage(
@@ -482,16 +498,18 @@ this.textoCronometro.setScrollFactor(0);
 
                 perigo.setScale(escalaPerigo);
 
-                // HITBOX DO PERIGO
-                perigo.body.setSize(60, 60);
+                // ATUALIZAR O CORPO ESTATICO
                 perigo.refreshBody();
+
+                // DEFINIR HITBOX DO PERIGO
+                perigo.body.setSize(45, 45);
 
                 this.perigos.push(perigo);
             }
         }
     }
 
-    // CRIAR HOMENS E MULHERES
+    // CRIAR HOMENS E MULHERES EM POSICOES ALEATORIAS
     criarSobreviventes(tipo, quantidade) {
 
         for (let i = 0; i < quantidade; i++) {
@@ -501,6 +519,7 @@ this.textoCronometro.setScrollFactor(0);
             let posicaoValida = false;
             let tentativas = 0;
 
+            // PROCURAR UMA POSICAO VALIDA PARA CADA SOBREVIVENTE
             while (!posicaoValida && tentativas < 100) {
 
                 x = Phaser.Math.Between(100, 1100);
@@ -588,6 +607,7 @@ this.textoCronometro.setScrollFactor(0);
                 tentativas++;
             }
 
+            // CRIAR O SOBREVIVENTE SE A POSICAO FOR VALIDA
             if (posicaoValida) {
 
                 let pessoa = this.sobreviventes.create(
@@ -602,6 +622,7 @@ this.textoCronometro.setScrollFactor(0);
     }
 
     // RESGATAR SOBREVIVENTE
+    // REMOVER O SOBREVIVENTE E ATUALIZAR O CONTADOR
     resgatarSobrevivente(player, sobrevivente) {
 
         sobrevivente.destroy();
@@ -617,7 +638,7 @@ this.textoCronometro.setScrollFactor(0);
         console.log('Sobrevivente resgatado!');
     }
 
-    // ENTREGAR SOBREVIVENTES
+    // ENTREGAR NA TENDA OS SOBREVIVENTES RESGATADOS
     entregarSobreviventes() {
 
         if (
@@ -653,16 +674,17 @@ this.textoCronometro.setScrollFactor(0);
 
                 } else {
 
-    this.scene.start('VictoryScene', {
-    tempoTotal: this.tempoTotal
-});
+                    // INICIAR A SCENE DE VITORIA
+                    this.scene.start('VictoryScene', {
+                        tempoTotal: this.tempoTotal
+                    });
 
-}
+                }
             }
         }
     }
 
-    // MOSTRAR TRANSICAO ENTRE NIVEIS
+    // MOSTRAR O ECRA DE TRANSICAO ENTRE OS DOIS NIVEIS
     mostrarTransicaoNivel() {
 
         this.add.rectangle(
@@ -717,37 +739,37 @@ this.textoCronometro.setScrollFactor(0);
         this.time.delayedCall(3000, () => {
 
             this.scene.restart({
-    nivel: 2,
-    vidas: this.vidas,
-    tempoTotal: this.tempoTotal
-});
+                nivel: 2,
+                vidas: this.vidas,
+                tempoTotal: this.tempoTotal
+            });
 
         });
-
-   
     }
 
+    // ATUALIZAR O CRONOMETRO E O MOVIMENTO DO ROBO A CADA FRAME
     update(time, delta) {
 
         if (this.nivelEmTransicao) {
             return;
         }
+
         // ATUALIZAR CRONOMETRO
-this.tempoTotal += delta / 1000;
+        this.tempoTotal += delta / 1000;
 
-let minutos = Math.floor(this.tempoTotal / 60);
-let segundos = Math.floor(this.tempoTotal % 60);
+        let minutos = Math.floor(this.tempoTotal / 60);
+        let segundos = Math.floor(this.tempoTotal % 60);
 
-let tempoFormatado =
-    String(minutos).padStart(2, '0') + ':' +
-    String(segundos).padStart(2, '0');
+        let tempoFormatado =
+            String(minutos).padStart(2, '0') + ':' +
+            String(segundos).padStart(2, '0');
 
-this.textoCronometro.setText('Tempo: ' + tempoFormatado);
+        this.textoCronometro.setText('Tempo: ' + tempoFormatado);
 
         this.player.setVelocityX(0);
         this.player.setVelocityY(0);
 
-        // ESQUERDA
+        // MOVIMENTO PARA A ESQUERDA
         if (this.cursors.left.isDown) {
 
             this.player.setVelocityX(-100);
@@ -755,7 +777,7 @@ this.textoCronometro.setText('Tempo: ' + tempoFormatado);
             this.ultimaDirecao = 'left';
         }
 
-        // DIREITA
+        // MOVIMENTO PARA A DIREITA
         if (this.cursors.right.isDown) {
 
             this.player.setVelocityX(100);
@@ -763,7 +785,7 @@ this.textoCronometro.setText('Tempo: ' + tempoFormatado);
             this.ultimaDirecao = 'right';
         }
 
-        // BAIXO
+        // MOVIMENTO PARA BAIXO
         if (this.cursors.down.isDown) {
 
             this.player.setVelocityY(100);
@@ -771,7 +793,7 @@ this.textoCronometro.setText('Tempo: ' + tempoFormatado);
             this.ultimaDirecao = 'down';
         }
 
-        // CIMA
+        // MOVIMENTO PARA CIMA
         if (this.cursors.up.isDown) {
 
             this.player.setVelocityY(-100);
@@ -779,7 +801,7 @@ this.textoCronometro.setText('Tempo: ' + tempoFormatado);
             this.ultimaDirecao = 'up';
         }
 
-        // PARAR ANIMACAO
+        // PARAR ANIMACAO QUANDO O ROBO NAO SE MOVE
         if (
             !this.cursors.up.isDown &&
             !this.cursors.down.isDown &&
@@ -789,6 +811,7 @@ this.textoCronometro.setText('Tempo: ' + tempoFormatado);
 
             this.player.anims.stop();
 
+            // MANTER O SPRITE VIRADO PARA A ULTIMA DIRECAO
             switch (this.ultimaDirecao) {
 
                 case 'up':
@@ -808,11 +831,10 @@ this.textoCronometro.setText('Tempo: ' + tempoFormatado);
                     break;
             }
         }
-       
-        
     }
 
     // PERDER VIDA
+    // REDUZIR UMA VIDA QUANDO O ROBO TOCA NUM PERIGO
     perderVida() {
 
         if (this.podePerderVida && this.vidas > 0) {
@@ -826,10 +848,12 @@ this.textoCronometro.setText('Tempo: ' + tempoFormatado);
 
             console.log('Vidas restantes: ' + this.vidas);
 
+            // ESPERAR 1,5 SEGUNDOS ANTES DE PERMITIR PERDER OUTRA VIDA
             this.time.delayedCall(1500, () => {
                 this.podePerderVida = true;
             });
 
+            // VERIFICAR SE O JOGADOR FICOU SEM VIDAS
             if (this.vidas <= 0) {
                 this.scene.start('GameOverScene');
             }
